@@ -428,14 +428,9 @@ this.createjs = this.createjs||{};
 	 * @static
 	 **/
 	Ticker.reset = function() {
-		if (Ticker._raf) {
-			var f = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || window.mozCancelAnimationFrame || window.oCancelAnimationFrame || window.msCancelAnimationFrame;
-			f&&f(Ticker._timerId);
-		} else {
-			clearTimeout(Ticker._timerId);
-		}
+		Ticker._destroyTick();
 		Ticker.removeAllEventListeners("tick");
-		Ticker._timerId = Ticker._times = Ticker._tickTimes = null;
+		Ticker._times = Ticker._tickTimes = null;
 		Ticker._startTime = Ticker._lastTime = Ticker._ticks = Ticker._pausedTime = 0;
 		Ticker._inited = false;
 	};
@@ -526,6 +521,63 @@ this.createjs = this.createjs||{};
 		return  Ticker._ticks - (pauseable ? Ticker._pausedTicks : 0);
 	};
 
+	/**
+	 * Try to sync up the ticker with a video element
+	 * @param video
+	 */
+	Ticker.synchronizeVideo = function(video) {
+		if (! ('requestVideoFrameCallback' in HTMLVideoElement.prototype)) {
+			return false;
+		}
+
+		// Follow one video at a time: drop the previous video's frame callback (and
+		// restore the regular tick until the new video presents a frame).
+		Ticker.stopVideoSynchronization();
+
+		Ticker._synchronizedVideo = video;
+
+		// is the video playing? then instantly remove the scheduled tick and switch to requestVideoFrameCallback
+		if (!!(this.currentTime > 0 && !this.paused && !this.ended && this.readyState > 2)) {
+			Ticker._destroyTick();
+		}
+
+		Ticker._requestVideoFrame(video);
+		return true;
+	};
+
+	Ticker.stopVideoSynchronization = function() {
+		if (!Ticker._synchronizedVideo) {
+			return;
+		}
+
+		if (Ticker._synchronizedVideoFrameCallback) {
+			Ticker._synchronizedVideo.cancelVideoFrameCallback(Ticker._synchronizedVideoFrameCallback)
+		}
+
+		Ticker._synchronizedVideo = null;
+		Ticker._setupTick();
+	};
+
+	Ticker._requestVideoFrame = function(video) {
+		Ticker._synchronizedVideoFrameCallback = video.requestVideoFrameCallback(function() {
+			Ticker._handleVideoFrame(video);
+		});
+	};
+
+	Ticker._handleVideoFrame = function(video) {
+		// A callback of a video we no longer follow must not touch the tick: it would
+		// cancel the regular tick and nothing would schedule another one.
+		if (video !== Ticker._synchronizedVideo) {
+			return;
+		}
+
+		// make sure to destroy the regular tick to avoid duplicated
+		Ticker._destroyTick();
+		Ticker._tick();
+
+		Ticker._requestVideoFrame(video);
+	};
+
 
 // private static methods:
 	/**
@@ -584,6 +636,20 @@ this.createjs = this.createjs||{};
 		}
 		Ticker._raf = false;
 		Ticker._timerId = setTimeout(Ticker._handleTimeout, Ticker._interval);
+	};
+
+	Ticker._destroyTick = function() {
+		if (Ticker._timerId === null) {
+			return;
+		}
+
+		if (Ticker._raf) {
+			var f = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || window.mozCancelAnimationFrame || window.oCancelAnimationFrame || window.msCancelAnimationFrame;
+			f&&f(Ticker._timerId);
+		} else {
+			clearTimeout(Ticker._timerId);
+		}
+		Ticker._timerId = null;
 	};
 
 	/**

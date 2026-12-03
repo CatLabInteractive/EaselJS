@@ -1,10 +1,13 @@
 {
-  "name": "easeljs",
+  "name": "@catlab/easeljs",
   "npmName": "easeljs",
   "version": "1.0.3",
-  "description": "EaselJS is a library for building high-performance interactive 2D content in HTML5. It provides a feature-rich display  list to allow you to manipulate and animate graphics. It also provides a robust interactive model for mouse and touch  interactions.",
+  "description": "CatLab fork. EaselJS is a library for building high-performance interactive 2D content in HTML5. It provides a feature-rich display  list to allow you to manipulate and animate graphics. It also provides a robust interactive model for mouse and touch  interactions.",
   "main": "lib/easeljs.js",
   "jsdelivr": "lib/easeljs.min.js",
+  "files": [
+    "lib"
+  ],
   "directories": {
     "doc": "docs",
     "example": "examples",
@@ -21,7 +24,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CreateJS/EaselJS.git"
+    "url": "git+https://github.com/CatLabInteractive/EaselJS.git"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "keywords": [
     "canvas",
